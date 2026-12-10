@@ -3,7 +3,7 @@
  *
  * SPDX-License-Identifier: LicenseRef-Nordic-5-Clause
  *
- * RRAM layout (cpuapp_rram, 1.5 MiB internal):
+ * RRAM layout (cpuapp_rram, 1524 KiB internal):
  * |
  * +-- 0x0000_0000 boot_partition              (  64 KiB) MCUboot
  * |
@@ -11,14 +11,14 @@
  * |   +-- 0x0001_0000 slot0_s_partition       ( 128 KiB) TF-M secure
  * |   +-- 0x0003_0000 slot0_ns_partition      (1260 KiB) Zephyr/app non-secure
  * |
- * +-- 0x0016_b000 storage_partition           (  40 KiB) Zephyr settings
+ * +-- 0x0016_b000 memfault_coredump_partition (  32 KiB) Memfault coredump
+ * |
+ * +-- 0x0017_3000 storage_partition           (   8 KiB) Zephyr settings
  * |
  * +-- 0x0017_5000 tfm_storage_partition       (  32 KiB) TF-M storage
  * |   +-- 0x0017_5000 tfm_its_partition       (   8 KiB) TF-M ITS
  * |   +-- 0x0017_7000 tfm_otp_partition       (   8 KiB) TF-M OTP
  * |   +-- 0x0017_9000 tfm_ps_partition        (  16 KiB) TF-M PS
- * |
- * +-- 0x0017_d000 (reserved, unused)          (  12 KiB) free at end of RRAM
  *
  * External flash layout (mx25r64, 8 MiB):
  * |
@@ -61,10 +61,16 @@
 			};
 		};
 
-		storage_partition: partition@16b000 {
+		memfault_coredump_partition: partition@16b000 {
+			compatible = "zephyr,mapped-partition";
+			label = "memfault_coredump_partition";
+			reg = <0x16b000 DT_SIZE_K(32)>;
+		};
+
+		storage_partition: partition@173000 {
 			compatible = "zephyr,mapped-partition";
 			label = "storage";
-			reg = <0x16b000 DT_SIZE_K(40)>;
+			reg = <0x173000 DT_SIZE_K(8)>;
 		};
 
 		tfm_storage_partition: partition@175000 {
