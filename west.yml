@@ -8,8 +8,14 @@ manifest:
   remotes:
     - name: ncs
       url-base: https://github.com/nrfconnect
+    - name: memfault
+      url-base: https://github.com/memfault
 
   projects:
+    - name: memfault-firmware-sdk
+      path: modules/lib/memfault-firmware-sdk
+      revision: 1.48.0
+      remote: memfault
     - name: nrf
       remote: ncs
       repo-path: sdk-nrf
