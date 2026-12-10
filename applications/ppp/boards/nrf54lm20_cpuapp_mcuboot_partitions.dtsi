@@ -16,9 +16,11 @@
  * |   +-- 0x0001_8000 slot0_s_partition       ( 128 KiB) TF-M secure
  * |   +-- 0x0003_8000 slot0_ns_partition      (1644 KiB) Zephyr/app non-secure
  * |
- * +-- 0x001F_3000 storage_partition           (  40 KiB) Zephyr settings
+ * +-- 0x001D_3000 memfault_coredump_partition (  32 KiB) Memfault coredump
  * |
- * +-- 0x001F_D000 (reserved, unused)          (   4 KiB) free at end of RRAM
+ * +-- 0x001D_B000 (unused)                    (  96 KiB)
+ * |
+ * +-- 0x001F_3000 storage_partition           (  40 KiB) Zephyr settings
  *
  * External flash layout (mx25r64, 8 MiB):
  * |
@@ -86,6 +88,12 @@
 				label = "image-0-nonsecure";
 				reg = <0x20000 0x19b000>;
 			};
+		};
+
+		memfault_coredump_partition: partition@1d3000 {
+			compatible = "zephyr,mapped-partition";
+			label = "memfault_coredump_partition";
+			reg = <0x1d3000 DT_SIZE_K(32)>;
 		};
 
 		storage_partition: partition@1f3000 {

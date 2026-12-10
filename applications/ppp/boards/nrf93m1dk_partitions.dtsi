@@ -52,8 +52,8 @@
 		slot0_partition: partition@18000 {
 			compatible = "zephyr,mapped-partition";
 			label = "image-0";
-			reg = <0x18000 0xb1000>;
-			ranges = <0x0 0x18000 0xb1000>;
+			reg = <0x18000 0xad000>;
+			ranges = <0x0 0x18000 0xad000>;
 			#address-cells = <1>;
 			#size-cells = <1>;
 
@@ -66,14 +66,20 @@
 			slot0_ns_partition: partition@19000 {
 				compatible = "zephyr,mapped-partition";
 				label = "image-0-nonsecure";
-				reg = <0x19000 0x98000>;
+				reg = <0x19000 0x94000>;
 			};
 		};
 
-		slot1_partition: partition@c9000 {
+		slot1_partition: partition@c5000 {
 			compatible = "zephyr,mapped-partition";
 			label = "image-1";
-			reg = <0xc9000 0xb1000>;
+			reg = <0xc5000 0xad000>;
+		};
+
+		memfault_coredump_partition: partition@172000 {
+			compatible = "zephyr,mapped-partition";
+			label = "memfault_coredump_partition";
+			reg = <0x172000 DT_SIZE_K(32)>;
 		};
 
 		nonsecure_storage: partition@17b000 {

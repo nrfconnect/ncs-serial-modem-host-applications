@@ -24,13 +24,13 @@
 		slot0_partition: partition@18000 {
 			compatible = "zephyr,mapped-partition";
 			label = "image-0";
-			reg = <0x18000 0xb1000>;
+			reg = <0x18000 0xad000>;
 		};
 
-		slot1_partition: partition@c9000 {
+		slot1_partition: partition@c5000 {
 			compatible = "zephyr,mapped-partition";
 			label = "image-1";
-			reg = <0xc9000 0xb1000>;
+			reg = <0xc5000 0xad000>;
 		};
 
 		storage_partition: partition@17b000 {
