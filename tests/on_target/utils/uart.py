@@ -50,6 +50,7 @@ class Uart:
         self._stop = threading.Event()
         self._thread = threading.Thread(target=self._reader, daemon=True)
         self._watchdog = threading.Timer(timeout, self._timeout_stop)
+        self._watchdog.daemon = True
         self._thread.start()
         self._watchdog.start()
 

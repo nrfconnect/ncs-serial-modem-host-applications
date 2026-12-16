@@ -105,79 +105,83 @@ def _prepare_baseline_firmware(
     segger_sn, board, app_dir = _hardware_context(test_config)
     _prepare_serial_log()
     modem_uart, modem_serial_port = _flash_serial_modem_if_configured(test_config)
+    try:
+        app_name = test_config["app"]
+        # Only Memfault builds carry the version metadata that ties a prebuilt image
+        # to FIRMWARE_VERSION.
+        uses_memfault = "memfault" in test_config
+        prebuilt_metadata = None
+        if should_use_prebuilt_firmware(app_dir, app_name) and uses_memfault:
+            prebuilt_metadata = read_build_metadata(app_dir, app_name)
 
-    app_name = test_config["app"]
-    # Only Memfault builds carry the version metadata that ties a prebuilt image
-    # to FIRMWARE_VERSION.
-    uses_memfault = "memfault" in test_config
-    prebuilt_metadata = None
-    if should_use_prebuilt_firmware(app_dir, app_name) and uses_memfault:
-        prebuilt_metadata = read_build_metadata(app_dir, app_name)
+        baseline_semver = resolve_baseline_version(
+            test_config=test_config,
+            prebuilt_metadata=prebuilt_metadata,
+        )
+        expected_baseline = memfault_software_version(baseline_semver)
 
-    baseline_semver = resolve_baseline_version(
-        test_config=test_config,
-        prebuilt_metadata=prebuilt_metadata,
-    )
-    expected_baseline = memfault_software_version(baseline_semver)
-
-    if should_use_prebuilt_firmware(app_dir, app_name):
-        metadata = prebuilt_metadata
-        if metadata is not None and metadata["software_version"] != expected_baseline:
-            raise RuntimeError(
-                "Prebuilt firmware version "
-                f"{metadata['software_version']!r} != expected baseline "
-                f"{expected_baseline!r}. Ensure Build and Test use the same "
-                "FIRMWARE_VERSION."
+        if should_use_prebuilt_firmware(app_dir, app_name):
+            metadata = prebuilt_metadata
+            if metadata is not None and metadata["software_version"] != expected_baseline:
+                raise RuntimeError(
+                    "Prebuilt firmware version "
+                    f"{metadata['software_version']!r} != expected baseline "
+                    f"{expected_baseline!r}. Ensure Build and Test use the same "
+                    "FIRMWARE_VERSION."
+                )
+            logger.info(
+                "Step 1/4 - Using prebuilt CI baseline firmware %s (merged.hex)",
+                expected_baseline,
             )
-        logger.info(
-            "Step 1/4 - Using prebuilt CI baseline firmware %s (merged.hex)",
-            expected_baseline,
-        )
-    else:
-        logger.info("Step 1/4 - Build baseline firmware %s", baseline_semver)
-        write_app_version(app_dir, baseline_semver)
-        west_build(
-            app_dir,
-            board,
-            cmake_args=test_config.get("build", {}).get("cmake_args"),
-        )
+        else:
+            logger.info("Step 1/4 - Build baseline firmware %s", baseline_semver)
+            write_app_version(app_dir, baseline_semver)
+            west_build(
+                app_dir,
+                board,
+                cmake_args=test_config.get("build", {}).get("cmake_args"),
+            )
 
-    if recover:
-        logger.info(
-            "Step 2/4 - Recover and flash firmware (clears all flash including TF-M storage)"
-        )
-    else:
-        logger.info(
-            "Step 2/4 - Flash baseline firmware without recover (preserves credentials)"
-        )
-    flash_baseline_firmware(app_dir, app_name, segger_sn, recover=recover)
+        if recover:
+            logger.info(
+                "Step 2/4 - Recover and flash firmware (clears all flash including TF-M storage)"
+            )
+        else:
+            logger.info(
+                "Step 2/4 - Flash baseline firmware without recover (preserves credentials)"
+            )
+        flash_baseline_firmware(app_dir, app_name, segger_sn, recover=recover)
 
-    if uses_memfault:
-        # Any test can crash the DUT, so every flashed build gets its symbols.
-        logger.info("Upload MCU symbols for the baseline firmware")
-        upload_mcu_symbols(
-            env=load_memfault_env(test_config),
-            elf=elf_image_path(app_dir, app_name),
+        if uses_memfault:
+            # Any test can crash the DUT, so every flashed build gets its symbols.
+            logger.info("Upload MCU symbols for the baseline firmware")
+            upload_mcu_symbols(
+                env=load_memfault_env(test_config),
+                elf=elf_image_path(app_dir, app_name),
+            )
+
+        logger.info("Step 3/4 - Start serial capture and reset device")
+        time.sleep(2)
+        serial_port = resolve_serial_port(test_config)
+        uart = Uart(serial_port, log_path=SERIAL_LOG)
+        nrfutil_reset(segger_sn)
+
+        return types.SimpleNamespace(
+            uart=uart,
+            modem_uart=modem_uart,
+            segger_sn=segger_sn,
+            serial_port=serial_port,
+            modem_serial_port=modem_serial_port,
+            app_dir=app_dir,
+            board=board,
+            serial_log=SERIAL_LOG,
+            modem_serial_log=MODEM_SERIAL_LOG,
+            baseline_version=baseline_semver,
         )
-
-    logger.info("Step 3/4 - Start serial capture and reset device")
-    time.sleep(2)
-    serial_port = resolve_serial_port(test_config)
-    uart = Uart(serial_port, log_path=SERIAL_LOG)
-    nrfutil_reset(segger_sn)
-
-    return types.SimpleNamespace(
-        uart=uart,
-        modem_uart=modem_uart,
-        segger_sn=segger_sn,
-        serial_port=serial_port,
-        modem_serial_port=modem_serial_port,
-        app_dir=app_dir,
-        board=board,
-        serial_log=SERIAL_LOG,
-        modem_serial_log=MODEM_SERIAL_LOG,
-        baseline_version=baseline_semver,
-    )
+    except BaseException:
+        if modem_uart is not None:
+            modem_uart.stop()
+        raise
 
 
 def _stop_capture(request: pytest.FixtureRequest, dut: types.SimpleNamespace) -> None:
